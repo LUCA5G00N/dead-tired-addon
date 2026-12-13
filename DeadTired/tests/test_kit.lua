@@ -308,7 +308,7 @@ do
   for _, k in ipairs(kits(v)) do if k.len > biggest then biggest = k.len end end
   check("a full KIT (51 talents, 17 slots, every stat) is under MAX_WIRE", biggest > 0 and biggest < 2048)
   print(("  (KIT on the wire: %d bytes)"):format(biggest))
-  -- the worst the validator lets through: 120 six-digit talents, 19 enchanted six-digit items with suffixes, 60 stats
+  -- the worst the validator lets through: 120 six-digit talents, 19 enchanted six-digit items with suffixes, 60 stats, a 32-letter Discord name (K14)
   local seed = 12345
   local function rnd(n) seed = (seed * 1103515245 + 12345) % 2147483648 return seed % n end
   local tal, gear, st = {}, {}, {}
@@ -316,7 +316,7 @@ do
   for i = 1, 19 do gear[i] = i .. "=" .. (100000 + rnd(899999)) .. ":" .. (1000 + rnd(8999)) .. ":-" .. (1 + rnd(9999)) end
   for i = 1, 60 do st[i] = "s" .. i .. "=" .. rnd(99999) .. "." .. rnd(99) end
   local worst = { v = "1", lvl = "60", cls = "WARLOCK", pts = "120", tal = table.concat(tal, ","),
-    gear = table.concat(gear, ","), st = table.concat(st, ","), miss = "def,tal" }
+    gear = table.concat(gear, ","), st = table.concat(st, ","), miss = "def,tal", dc = string.rep("w", 32) }
   local wl = #v.DT._comms.encode("KIT", worst, v:key())
   check("the worst valid KIT is under MAX_WIRE", v.DT._kitValid(worst) and wl < 2048)
   print(("  (worst valid KIT on the wire: %d bytes; raw %d)"):format(wl, #worst.tal + #worst.gear + #worst.st))
@@ -484,6 +484,56 @@ do
   v.DT.set("kit", "enabled", false)
   v:fire("PLAYER_ENTERING_WORLD"); w:advance(11)
   check("K13 module off: no ask", not (v.DT._kit.askVp() and v.DT._kit.askVp():IsShown()))
+end
+
+-- ---------------------------------------------------------------- K14: /dt discord (Tim, 13 Dec 17:11)
+do
+  local w = world()
+  local a = mk2(w, { name = "Stromham", full = "Stromham Hamson" })
+  local v = mk2(w, { name = "Vespera", full = "Vespera Ash" })
+  a:login(); v:login(); w:advance(30)
+  local DT = v.DT
+  v:slash("discord")
+  check("K14 /dt discord alone: nothing saved yet, with the usage", v:said("no Discord name saved.") ~= nil)
+  v:slash("discord Not A Name!")
+  check("K14 a name that isn't a Discord username is refused, nothing saved",
+    v:said("that isn't a Discord username") ~= nil and next(v:db().kit.discord) == nil)
+  v:slash("discord a..b")
+  check("K14 two dots running is refused", next(v:db().kit.discord) == nil)
+  v:slash("discord @Vesp_Ash.99")
+  check("K14 saved per character, lower case, the @ dropped", v:db().kit.discord[v:key()] == "vesp_ash.99")
+  check("K14 sharing off: saved, nothing sent, and it says why", #kits(v) == 0
+    and v:said("which you aren't sharing: /dt kit share on.") ~= nil)
+  v:slash("kit share on"); w:advance(1)
+  local last = kits(v)[#kits(v)]
+  check("K14 the kit carries the Discord name", last and last.d.dc == "vesp_ash.99")
+  local keep = a:db().kit.got[K2 .. "Vespera Ash"]
+  check("K14 the officer keeps it with the kit", keep and keep[1].dc == "vesp_ash.99")
+  local n = #kits(v)
+  v:slash("discord vespera"); w:advance(1)
+  check("K14 a new name is sent at once (inside the 30 min window)", #kits(v) == n + 1 and kits(v)[#kits(v)].d.dc == "vespera"
+    and v:said("/raidreport knows you after the next raid.") ~= nil)
+  check("K14 the window shows it", (function()
+    for _, r in ipairs(DT.kitRows(v:db().kit.mine)) do if r.label == "Discord" and r.value == "vespera" then return true end end
+  end)() == true)
+  v:slash("discord")
+  check("K14 /dt discord alone says what is saved", v:said("your Discord name here: vespera.") ~= nil)
+  v:slash("discord off"); w:advance(1)
+  check("K14 off: forgotten, and the next kit has none", v:db().kit.discord[v:key()] == nil and kits(v)[#kits(v)].d.dc == nil
+    and v:said("Discord name forgotten.") ~= nil)
+  check("K14 a kit without a name is still kept", a:db().kit.got[K2 .. "Vespera Ash"][1].dc == nil)
+  check("K8 a bad dc is rejected", not DT._kitValid(goodKit({ dc = "Has Space" })) and not DT._kitValid(goodKit({ dc = "x" }))
+    and not DT._kitValid(goodKit({ dc = string.rep("a", 33) })) and DT._kitValid(goodKit({ dc = "vesp_ash.99" })))
+  local before = a:db().kit.badKit
+  inject(a, K2 .. "Echo Nightclaw", goodKit({ dc = "<script>" }))
+  check("K8 an inbound bad dc is counted, not kept", a:db().kit.badKit == before + 1 and a:db().kit.got[K2 .. "Echo Nightclaw"] == nil)
+  local worst = goodKit({ dc = string.rep("a", 32) })
+  check("K14 a kit with a 32-letter name still validates", DT._kitValid(worst))
+  a:slash("help")
+  check("help lists /dt discord", a:said("discord <your Discord name>") ~= nil)
+  v.DT.set("kit", "enabled", false)
+  v:slash("discord someone")
+  check("K14 module off: /dt discord answers off, saves nothing", v:said(DT._kit.OFF) ~= nil and v:db().kit.discord[v:key()] == nil)
 end
 
 H.finish("kit")
