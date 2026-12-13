@@ -59,7 +59,8 @@ and do not widen them. A new exception needs its own ruling in a brief.
   `/dt rip share on` (card 3, rulings round), event reminders once switched on (card 6 R4), the combat-log prompt on entering a dungeon or
   raid while the combat log is off (card 7, `dt_logs` R1; `/dt logs off` stops it), the recruit-ready nudge
   once the cooldown ends after a post this session (a `/reload` keeps it) (card 5, fix round 3;
-  `/dt recruit nudge off` stops it).
+  `/dt recruit nudge off` stops it), the raid-kit ask: one window per character after login, Share or No thanks, shown until
+  answered and never after (`dt_raidkit` K13, replacing K10).
 - **Reads another player:** your target's name, realm, class and level, only when you press
   `/dt gank` (card 4, `dt_pvp` R1). Your target's **name only**, only when you press Challenge target
   or type `/dt gamble deathroll <stake>` with no name, and only to challenge a party member (`dt_gamble2` T5).

@@ -22,11 +22,12 @@ walking in is enough.
 ## In game [G]
 - [ ] G5 `/dt kit probe`: paste its output into the PR. At least one talent source reads your real talents, and
       no stat is secret out of combat.
-- [ ] G6 With sharing off, walk into a raid instance. One line: `Raid reports can check your gear and talents.
-      /dt kit share on`. Leave and walk in again: no line. (Skip if K10 was struck.)
+- [ ] G6 (K13, amended 13 Dec 14:44) A guildie who has never shared logs in. About 10 s later a **Raid reports**
+      window asks: **Share** or **No thanks**. They press **No thanks**: `/dt kit share` reads off, and after a `/reload`
+      the window doesn't come back. (A second guildie pressing **Share** is G8's first step.)
 - [ ] G7 `/dt kit`: the window lists your level, class, talents per tree, every equipped item and your stats. It
       fits under each skin (`/dt skin` through all three). Escape closes it. The footer says sharing is off.
-- [ ] G8 The guildie types `/dt kit share on`, then `/dt debug kit`, then `/dt kit`. On your side, `/dt kit list`
+- [ ] G8 The guildie presses **Share** on the ask (or types `/dt kit share on`), then `/dt debug kit`, then `/dt kit`. On your side, `/dt kit list`
       shows them with today's date, their level and class. The guildie types `/dt kit list`: `Officers only.`
 - [ ] G9 The guildie types `/dt kit share off`. Your `/dt kit list` no longer shows them.
 - [ ] G10 Log out. In `WTF\Account\<account>\SavedVariables\DeadTired.lua`, `kit.got` holds no entry for the
@@ -34,4 +35,4 @@ walking in is enough.
 
 ## In game [H]
 - [ ] H1 Read the `/dt kit` window as a guildie would. Is it plain what is shared, with whom, and how to stop?
-- [ ] H2 Is the first-raid line (G6) one you'd be happy for every raider to see once? (Skip if K10 was struck.)
+- [ ] H2 Is the ask (G6) one you'd be happy for every raider to see once? Does it read as respectful?

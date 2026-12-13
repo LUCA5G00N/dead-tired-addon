@@ -17,6 +17,10 @@ Read first, in order:
 tree will have moved by the build. **Task 1 re-reads every name above against the tree**, and the version is
 decided then (K12).
 
+> **Amended 13 Dec 14:44 (Tim):** "for our actual release version we going to default it to on with a 1st time message
+> for people to accept and confirm they are happy to share". **K13** replaces K10: a one-time window, Share (default) or
+> No thanks; nothing is sent before Share. The walk-sheet's G6, G8 and H2 follow.
+
 ## Origin
 - **Tim, 13 Dec 13:42:** "connect between our guild addon and the information you need to get everything into one
   easy to skim place (thinking to add a channel in discord so people can interact to get a Raid report for

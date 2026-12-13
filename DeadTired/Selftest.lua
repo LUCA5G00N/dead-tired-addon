@@ -55,6 +55,7 @@ local CAPS = {
   { "crypt", "deaths", 100 }, { "gank", "logs", 500 }, { "realms", "byChar", 200 },
   { "realms", "byServer", 200 }, { "comms", "senders", 50 }, { "comms", "mismatches", 10 },
   { "deathboard", "board", 200 }, { "way", "current", 50 }, { "gamble", "board", 200 }, { "gamble", "wallet", 50 },
+  { "kit", "got", 60 },
 }
 
 -- One sample of every message kind (S8 and S10). Query kinds are safe here: S8 runs with every
@@ -81,6 +82,8 @@ local function samples(me)
     { "DECLINE", { h = me, g = "1" } },
     { "LEAVE", { h = me, g = "1" } },
     { "CHIPS", { b = "1250", w = "250", bb = "40", we = "1794600000" } },
+    { "KIT", { v = "1", lvl = "60", cls = "WARLOCK", pts = "51", tal = "18288=1", gear = "1=16955:2543:0",
+      st = "hp=4200,shit=8", miss = "def" } },
   }
 end
 
