@@ -13,7 +13,10 @@
 --   asked = { [key] = "yes"|"no" } (K13), probe = { at, version, lines } (Task 2), badKit = n, dropped = n }
 -- A snapshot (also the KIT message's data): all strings, so K8 can check them with patterns:
 --   { v = "1", t, date, lvl, cls, pts, tal = "spell=rank,...", gear = "slot=id:enchant:suffix,...",
---     st = "key=value,...", miss = "key,..." }  (t and date are added by the keeper, never trusted from the wire)
+--     st = "key=value,...", miss = "key,...", dc = "discord name" }  (t and date are added by the keeper, never trusted)
+-- K14 (Tim, 13 Dec 17:11, docs/COWORK_BRIEF_dt_discord.md): /dt discord <name> saves your Discord name per character
+--   in DeadTiredDB.kit.discord[key]; it rides your kit (so only once you share it), and the bot links that Discord
+--   member to this character. Being logged in as the character is the proof it is yours.
 
 local ADDON, ns = ...
 local DT = ns.DT
@@ -32,6 +35,7 @@ local ASK_TEXT = "Raid reports in #dt-raid-reports work best when they know your
 local ASK_DELAY = 10           -- K13: seconds after login before the ask
 local EMPTY = "No kit yet. Out of combat, type /dt kit."
 local OFFICERS_ONLY = "Officers only."
+local DISCORD_USAGE = "/dt discord <your Discord name>, /dt discord off"
 local CLASSES = { WARRIOR = 1, PALADIN = 1, HUNTER = 1, ROGUE = 1, PRIEST = 1, SHAMAN = 1, MAGE = 1, WARLOCK = 1,
   DRUID = 1, DEATHKNIGHT = 1, MONK = 1, DEMONHUNTER = 1, EVOKER = 1 }
 
@@ -41,6 +45,7 @@ local function store()
   local k = db.kit
   if type(k.got) ~= "table" then k.got = {} end
   if type(k.asked) ~= "table" then k.asked = {} end
+  if type(k.discord) ~= "table" then k.discord = {} end
   if type(k.badKit) ~= "number" then k.badKit = 0 end
   if type(k.dropped) ~= "number" then k.dropped = 0 end
   return k
@@ -305,6 +310,8 @@ local function snapshot()
   put("rap", num(rBase) and (num(rBase) + (num(rPos) or 0) + (num(rNeg) or 0)))
   snap.st = table.concat(st, ",")
   snap.miss = table.concat(miss, ",")
+  local me = DT.myKey()
+  snap.dc = me and store().discord[me] or nil                           -- K14: your own Discord name, only yours
   return snap
 end
 DT._kitSnapshot = snapshot
@@ -320,7 +327,7 @@ local function inCombat() return try(InCombatLockdown) == true or try(UnitAffect
 local function lockdown() return try(C_ChatInfo and C_ChatInfo.InChatMessagingLockdown) == true end
 local function inRaid() local _, kind = try(IsInInstance); return clean(kind) == "raid" end
 
-local function digest(s) return table.concat({ s.lvl or "", s.cls or "", s.pts or "", s.tal or "", s.gear or "", s.st or "" }, "|") end
+local function digest(s) return table.concat({ s.lvl or "", s.cls or "", s.pts or "", s.tal or "", s.gear or "", s.st or "", s.dc or "" }, "|") end
 
 local function take(why)
   if not DT.enabled("kit") or not DT.isMember() then return end
@@ -337,7 +344,7 @@ local function take(why)
   if lastSent == d and lastSentAt and now - lastSentAt < window then return snap end   -- guard: unchanged inside 30 min (K5)
   lastSent, lastSentAt = d, now
   DT.send("KIT", { v = snap.v, lvl = snap.lvl, cls = snap.cls, pts = snap.pts, tal = snap.tal, gear = snap.gear,
-    st = snap.st, miss = snap.miss })
+    st = snap.st, miss = snap.miss, dc = snap.dc })
   return snap
 end
 DT._kitTake = take
@@ -446,6 +453,12 @@ local function list(s, max, item)
   return true
 end
 
+-- K14: a Discord username as Discord makes them now: 2-32 of a-z, 0-9, _ and . (no two dots running).
+local function discordOk(s)
+  return type(s) == "string" and #s >= 2 and #s <= 32 and s:match("^[a-z0-9_%.]+$") ~= nil and not s:find("..", 1, true)
+end
+DT._kitDiscordOk = discordOk
+
 local function valid(f)
   if f.v ~= "1" then return false end
   local lvl = type(f.lvl) == "string" and f.lvl:match("^%d%d?$") and tonumber(f.lvl)
@@ -463,6 +476,7 @@ local function valid(f)
     return key and #key <= 8 and v and v >= -1000 and v <= 100000
   end) then return false end
   if not list(f.miss, 60, function(x) return #x <= 8 and x:match("^[a-z][a-z0-9]*$") end) then return false end
+  if f.dc ~= nil and not DT._kitDiscordOk(f.dc) then return false end    -- K14: a Discord username's shape
   return true
 end
 DT._kitValid = valid
@@ -471,7 +485,7 @@ local function bad() local k = store(); k.badKit = k.badKit + 1 end
 
 local function keep(from, f)
   local k = store()
-  local entry = { v = f.v, lvl = f.lvl, cls = f.cls, pts = f.pts, tal = f.tal, gear = f.gear, st = f.st, miss = f.miss,
+  local entry = { v = f.v, lvl = f.lvl, cls = f.cls, pts = f.pts, tal = f.tal, gear = f.gear, st = f.st, miss = f.miss, dc = f.dc,
     t = DT.epoch(), date = DT.stamp():sub(1, 10) }                       -- unknown keys dropped (K8)
   local listFor = k.got[from]
   if type(listFor) ~= "table" then
@@ -555,6 +569,7 @@ function DT.kitRows(snap)
   local st = parse(snap.st)
   for _, l in ipairs(STAT_LABELS) do if st[l[1]] then row(l[2], st[l[1]]) end end
   if snap.miss and snap.miss ~= "" then row("Not readable", snap.miss) end
+  if snap.dc then row("Discord", snap.dc) end
   if snap.date then row("Taken", snap.date) end
   return rows
 end
@@ -623,6 +638,35 @@ local function verb(args)
   return DT.out("/dt kit, /dt kit share on/off, /dt kit list, /dt kit probe")
 end
 
+-- K14: /dt discord <name> | off | (alone: what is saved). Saved per character; sent with your kit, never alone.
+local function discordVerb(args)
+  if not DT.enabled("kit") then return DT.out(OFF) end                 -- guard: off verbs do nothing else (discord)
+  local me = DT.myKey()
+  if not me then return end
+  local d = store().discord
+  local w = (args or ""):lower():gsub("^%s+", ""):gsub("%s+$", ""):gsub("^@", "")
+  if w == "" then
+    if d[me] then return DT.out("your Discord name here: " .. d[me] .. ". " .. DISCORD_USAGE) end
+    return DT.out("no Discord name saved. " .. DISCORD_USAGE)
+  end
+  if w == "off" then
+    d[me] = nil
+    DT.out("Discord name forgotten. A link the bot already made stays; a Crypt Keeper can move it.")
+  elseif not discordOk(w) then
+    return DT.out("that isn't a Discord username (2-32 of a-z, 0-9, _ and .). " .. DISCORD_USAGE)
+  else
+    d[me] = w
+    if sharing() then
+      DT.out("Discord name saved: " .. w .. ". It goes with your raid kit; /raidreport knows you after the next raid.")
+    else
+      DT.out("Discord name saved: " .. w .. ". It only goes with your raid kit, which you aren't sharing: /dt kit share on.")
+    end
+  end
+  lastSent, lastSentAt = nil, nil                                        -- changed: send it with the next kit
+  take("discord")
+end
+DT._kitDiscord = discordVerb
+
 DT.keySource(function() return store().got end)
 
 DT.module({
@@ -637,6 +681,7 @@ DT.module({
   },
   verbs = {
     { verb = "kit", usage = "kit [share on/off|list|probe]", fn = verb },
+    { verb = "discord", usage = "discord <your Discord name>|off", fn = discordVerb },
     { verb = "debug kit", usage = "debug kit", fn = function()
         debugFast = true
         lastSent, lastSentAt = nil, nil

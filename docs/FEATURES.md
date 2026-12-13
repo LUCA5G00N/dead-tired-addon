@@ -398,6 +398,14 @@ Blizzard's pin (Tim, 20:29).
 - **W4** `way.arrow` and `way.pin`, both on. **W5** Within 5 yards it clears itself; `/dt way clear`.
 - **W6** One waypoint per character, kept over a `/reload`, never shared. **W7** 0.5.0.
 
+## Ruled 13 Dec (for `dt_discord`, 0.8.1)
+Brief `docs/COWORK_BRIEF_dt_discord.md` (K14), from Tim's choice on the decision card, 13 Dec 17:11: "/dt discord <name>
+in game" ("we're going with option A", 17:18).
+- **`/dt discord <name>`** saves your Discord username for this character (`DeadTiredDB.kit.discord[key]`); it travels
+  with your raid kit as `dc`, so only once you share the kit. The bot links that Discord member to this character the
+  next time a raid is built. `/dt discord off` forgets it; `/dt discord` says what is saved.
+- Version **0.8.1**, a patch on the raid kit.
+
 ## Ruled 13 Dec (for `dt_raidkit`, 0.8.0)
 Brief `docs/COWORK_BRIEF_dt_raidkit.md` (K1-K12), ratified by Tim's merge of PR #47 and his words, 13 Dec 13:54:
 "the 1st time prompt is a good idea and the rest of the plan reads well".

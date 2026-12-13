@@ -253,6 +253,11 @@ local GUARDS = {
   { "kit K8: st range", "DeadTired/Kit.lua", "    return key and #key <= 8 and v and v >= -1000 and v <= 100000", "return key and v", "test_kit" },
   { "kit K8: gear slot and size", "DeadTired/Kit.lua", "    return slot and tonumber(slot) >= 1 and tonumber(slot) <= 19 and #item <= 32 and item:match(\"^%d+:%d*:%-?%d*$\")", "return slot and item:match(\"^%d+:%d*:%-?%d*$\")", "test_kit" },
   { "kit K8: miss shape", "DeadTired/Kit.lua", "  if not list(f.miss, 60, function(x) return #x <= 8 and x:match(\"^[a-z][a-z0-9]*$\") end) then return false end", "", "test_kit" },
+  -- dt_discord (COWORK_BRIEF_dt_discord.md, K14)
+  { "kit K14: /dt discord off does nothing else", "DeadTired/Kit.lua", "  if not DT.enabled(\"kit\") then return DT.out(OFF) end                 -- guard: off verbs do nothing else (discord)", "", "test_kit" },
+  { "kit K14: a Discord username's shape", "DeadTired/Kit.lua", "  return type(s) == \"string\" and #s >= 2 and #s <= 32 and s:match(\"^[a-z0-9_%.]+$\") ~= nil and not s:find(\"..\", 1, true)", "  return type(s) == \"string\"", "test_kit" },
+  { "kit K14/K8: dc validated inbound", "DeadTired/Kit.lua", "  if f.dc ~= nil and not DT._kitDiscordOk(f.dc) then return false end    -- K14: a Discord username's shape", "", "test_kit" },
+  { "kit K14: the kit carries only your own name", "DeadTired/Kit.lua", "  snap.dc = me and store().discord[me] or nil                           -- K14: your own Discord name, only yours", "", "test_kit" },
   { "kit K2: a secret stat goes to miss", "DeadTired/Kit.lua", "  local function put(key, v) v = num(v); if v then st[#st + 1] = key .. \"=\" .. fmt(v) else miss[#miss + 1] = key end end", "local function put(key, v) if v ~= nil then st[#st + 1] = key .. \"=\" .. tostring(v) else miss[#miss + 1] = key end end", "test_kit" },
 }
 
