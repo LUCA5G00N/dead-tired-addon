@@ -106,8 +106,9 @@ The K8 rows show cascades because one sender is reused; each row's first named c
 ## What the brief got wrong; questions
 1. K2's per-tree talents: Forever's trait tree is one tree; points per classic tree would need a node-to-tree map.
 2. K12 collides with PR #44's 0.8.0. Whichever merges second needs a bump.
-3. Defense from the skill lines is untested in game: G7 is its test. If it shows nothing, Defense stays in `miss`
-   and the report generator works it out from gear.
+3. **Defense: not readable on Forever** (Tim, 14:38: `GetNumSkillLines()` dumps nothing and `GetSkillLineInfo(1)` is
+   "attempt to call a nil value"; `/dt kit` lists `def` under Not readable, as designed). The report generator works
+   Defense out from gear and talents. The skill-line fallback stays (harmless, guarded) in case a client adds it.
 4. `ShouldUnitPowerBeSecret` reads true while `UnitPowerMax` comes back clean. The kit records what comes back and
    relies on `secret()`, not on that flag.
 5. The window lists items as names, but an item the client hasn't cached shows `item <id>` the first time.
