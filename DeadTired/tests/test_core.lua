@@ -12,7 +12,7 @@ do
   local DT = c.DT
   local ids = {}
   for _, m in ipairs(DT.modules) do ids[#ids + 1] = m.id end
-  check("modules registered in .toc order", table.concat(ids, ",") == "guild,comms,core,ui,settingsview,bar,debug,who,alts,crypt,recruit,prep,session,gank,played,deathboard,way,gamble,stash,events,logs,migrate,ghost,selftest")
+  check("modules registered in .toc order", table.concat(ids, ",") == "guild,comms,core,ui,settingsview,bar,debug,who,alts,crypt,recruit,prep,session,gank,played,deathboard,way,gamble,stash,events,logs,kit,migrate,ghost,selftest")
   check("each module has its own frame", DT.byId.who.frame ~= DT.byId.bar.frame and DT.byId.who.frame ~= nil)
   local help = DT.helpLine()
   local missing = {}
