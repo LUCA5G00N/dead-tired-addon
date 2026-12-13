@@ -29,9 +29,21 @@ run on Stromham (Paladin 60) at 14:09-14:10 UK. Tim's screenshots, transcribed:
 - `DeadTired/Kit.lua` (module `kit`, title Raid kit, On by default), `DeadTired/tests/test_kit.lua` (86 checks).
 - `.toc` (Kit.lua after Logs.lua), `Core.lua` (0.8.0), `Selftest.lua` (a `KIT` sample; `kit.got` cap 60 in S9),
   test version lines (`test_core`, `test_selftest`, `test_who`; `test_core`'s module order; `test_selftest`'s kind count
-  19 -> 20), `CLAUDE.md` (K10's exception line), `docs/FEATURES.md` (*Ruled 13 Dec*), `docs/RELEASE_0.8.0.md`,
+  19 -> 20), `CLAUDE.md` (K13's exception line), `docs/FEATURES.md` (*Ruled 13 Dec*), `docs/RELEASE_0.8.0.md`,
   `tools/guard_proofs.lua` (23 kit guards).
 - Nothing copied from `reference/`.
+
+## Amendment K13 (Tim, 13 Dec 14:44, after the walk)
+"for our actual release version we going to default it to on with a 1st time message for people to accept and confirm
+they are happy to share". Read as: a one-time **ask**, with **Share** as the default button, and nothing sent until it is
+pressed. K10's raid-entry line is gone. The window appears 10 s after login, out of combat, until answered; an answer,
+or a choice made on the card or typed, ends it. `kit.asked[key]` now holds "yes" or "no". K13's tests and 3 guards
+replace K10's. Not yet walked in game (G6 and H2 as amended).
+
+## In-game walk so far (Tim, 13 Dec 14:34-14:43, before K13)
+G5 (probe) pass; G7 window pass, with Defense under Not readable; G8 Vespera Grimm (Warlock 60) listed; member gets
+"Officers only." per Tim; G9 withdrawal pass ("No kits kept yet"); G10 SavedVariables read 14:44: `kit.mine` complete
+but `def`, `got` empty, `badKit` 0, `dropped` 0. Results are Tim's to record; this is not a results log.
 
 ## The brief against what landed (field by field)
 | K | Drafted | Landed |
@@ -51,7 +63,7 @@ run on Stromham (Paladin 60) at 14:09-14:10 UK. Tim's screenshots, transcribed:
   bytes raw): **1,311 bytes** on the wire, under `MAX_WIRE` (2048).
 
 ## Tests
-- `run_all.sh`: **ALL GREEN, 33 suites, 2,079 checks** (kit 86).
+- `run_all.sh`: **ALL GREEN, 33 suites, 2,094 checks** (kit 101).
 
 ## Guard proofs (Task 8)
 Each guard removed once, its suite run, the file restored byte-identical (`lua5.1 tools/guard_proofs.lua`, kit rows):
@@ -61,12 +73,14 @@ Each guard removed once, its suite run, the file restored byte-identical (`lua5.
 | kit: never in combat or lockdown (K4) | `Kit.lua` | `pending = pending` | test_kit | **red**: K4 in combat: nothing taken or sent; K4 in lockdown: nothing taken or sent |
 | kit: share gate on sending (K5) | `Kit.lua` | line removed | test_kit | **red**: K5 sharing off: nothing sent; K5 share on sends your kit at once; K5 unchanged inside 30 min: not re-sent (+2 more) |
 | kit: unchanged inside 30 min (K5) | `Kit.lua` | line removed | test_kit | **red**: K5 unchanged inside 30 min: not re-sent; K5 changed: sent again; K4 a gear change waits for the debounce |
-| kit: first-raid line once (K10) | `Kit.lua` | `if not me then return end` | test_kit | **red**: K10 once per character: not again |
+| kit: asked until answered, then never (K13) | `Kit.lua` | `if not me then return end` | test_kit | **red**: K13 declined: never asked again; K13 a choice on the card or typed counts as the answer |
+| kit: an answer is final (K13) | `Kit.lua` | line removed | test_kit | **red**: K13 No thanks: sharing stays off, nothing sent, recorded; K13 declined: never asked again |
+| kit: a card or typed choice is the answer (K13) | `Kit.lua` | line removed | test_kit | **red**: K13 a choice on the card or typed counts as the answer |
 | kit: withdrawal sent (K6) | `Kit.lua` | line removed | test_kit | **red**: K6 switching sharing off sends KIT{off=1}, also with the module off; K6 the officer deletes that sender |
 | kit: 60 senders (K7) | `Kit.lua` | line removed | test_kit | **red**: K7 at most 60 senders; the stalest goes first |
 | kit: one per date (K7) | `Kit.lua` | line removed | test_kit | **red**: K7 one per date: a second the same date replaces it |
 | kit: 8 per sender (K7) | `Kit.lua` | line removed | test_kit | **red**: K7 at most 8 per sender, newest first; K7 one per date: a second the same date replaces it |
-| kit: off ignores inbound | `Kit.lua` | line removed | test_kit | **NOT RED**:  |
+| kit: off ignores inbound | `Kit.lua` | line removed | test_kit | **red**: off: an officer's client keeps nothing inbound |
 | kit: delete on withdrawal (K6) | `Kit.lua` | line removed | test_kit | **red**: K6 the officer deletes that sender |
 | kit: KIT validation (K8) | `Kit.lua` | `if false then bad() return end` | test_kit | **red**: K8 rejected and counted: v must be 1; K8 rejected and counted: lvl 1-70; K8 rejected and counted: lvl digits (+12 more) |
 | kit: officers keep (K7) | `Kit.lua` | line removed | test_kit | **red**: K7 a member's client keeps nothing (counted as dropped) |
@@ -80,9 +94,9 @@ Each guard removed once, its suite run, the file restored byte-identical (`lua5.
 | kit K8: st range | `Kit.lua` | `return key and v` | test_kit | **red**: K8 rejected and counted: st range; K8 rejected and counted: miss shape; K8 rejected and counted: off with other fields (+1 more) |
 | kit K8: gear slot and size | `Kit.lua` | `return slot and item:match("^%d+:%d*:%-?%d*$")` | test_kit | **red**: K8 rejected and counted: gear slot 1-19; K8 rejected and counted: gear item shape; K8 rejected and counted: gear at most 32 characters (+5 more) |
 | kit K8: miss shape | `Kit.lua` | line removed | test_kit | **red**: K8 rejected and counted: miss shape; K8 rejected and counted: off with other fields; K8 rejected and counted: lvl missing |
-| kit K2: a secret stat goes to miss | `Kit.lua` | `local function put(key, v) if v ~= nil then st[#st + 1] = key .. "=" .. tostring(v) else miss[#miss + 1] = key end end` | test_kit | **NOT RED**:  |
+| kit K2: a secret stat goes to miss | `Kit.lua` | `local function put(key, v) if v ~= nil then st[#st + 1] = key .. "=" .. tostring(v) else miss[#miss + 1] = key end end` | test_kit | **red**: K2 a secret second return (armour) lands in miss |
 
-2 guard(s) not proved
+every guard proved; every file restored
 
 Two guards first failed to turn red: "off ignores inbound" (no test sent a kit to an officer with the module off) and
 "a secret stat goes to miss" (`try` already drops a secret first return). Both tests were strengthened, test file only:
@@ -90,7 +104,8 @@ an inbound kit to a switched-off officer, and a secret second return from `UnitA
 The K8 rows show cascades because one sender is reused; each row's first named check is the one that guard owns.
 
 ## New player-facing text (verbatim)
-- `Raid reports can check your gear and talents. /dt kit share on` (K10)
+- K13's window, title `Raid reports`: `Raid reports in #dt-raid-reports work best when they know your talents, gear and stats. Share them with guild officers? Only your own character, never anything from a fight. /dt kit shows what goes; /dt kit share off stops it.` Buttons `Share`, `No thanks`.
+- `sharing your raid kit with guild officers. /dt kit share off stops it.` / `not sharing your raid kit. /dt kit share on if you change your mind.`
 - `sharing your raid kit with guild officers.` / `not sharing your raid kit. Officers' copies are being withdrawn.`
 - `sharing your raid kit is on|off. /dt kit share on/off`
 - `Shared with guild officers for raid reports. Sharing is off: /dt kit share on` (footer; `on: /dt kit share off`)
@@ -101,7 +116,7 @@ The K8 rows show cascades because one sender is reused; each row's first named c
 - `kit.enabled = off`; card "Share my raid kit" with its description; the On card's description.
 
 ## Zip
-`dist/DeadTired-0.8.0.zip`, 229885 bytes, sha256 `071c69b9da912cf12743755d296c544b5db6255c22c90ac6723a5552b077a811`, `diff -r` clean against the tree.
+`dist/DeadTired-0.8.0.zip`, 230736 bytes, sha256 `f01e222f59beb5590e30f28b08cc307c4d6735312008677c706a03999a3469e6`, `diff -r` clean against the tree.
 
 ## What the brief got wrong; questions
 1. K2's per-tree talents: Forever's trait tree is one tree; points per classic tree would need a node-to-tree map.

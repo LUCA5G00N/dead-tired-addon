@@ -10,7 +10,7 @@
 -- No stat came back secret.
 --
 -- Saved: DeadTiredDB.kit = { mine = <snapshot>, got = { [senderKey] = { <snapshot>, ... newest first, <= 8 } },
---   asked = { [key] = true } (K10), probe = { at, version, lines } (Task 2), badKit = n, dropped = n }
+--   asked = { [key] = "yes"|"no" } (K13), probe = { at, version, lines } (Task 2), badKit = n, dropped = n }
 -- A snapshot (also the KIT message's data): all strings, so K8 can check them with patterns:
 --   { v = "1", t, date, lvl, cls, pts, tal = "spell=rank,...", gear = "slot=id:enchant:suffix,...",
 --     st = "key=value,...", miss = "key,..." }  (t and date are added by the keeper, never trusted from the wire)
@@ -27,7 +27,9 @@ local RESEND = 30 * 60         -- K5: an unchanged snapshot is not re-sent insid
 local RESEND_DEBUG = 10        -- /dt debug kit (never saved)
 local MAX_PER = 8              -- K7
 local MAX_SENDERS = 60         -- K7
-local FIRST_RAID = "Raid reports can check your gear and talents. /dt kit share on"
+local ASK_TEXT = "Raid reports in #dt-raid-reports work best when they know your talents, gear and stats. Share them with "
+  .. "guild officers? Only your own character, never anything from a fight. /dt kit shows what goes; /dt kit share off stops it."
+local ASK_DELAY = 10           -- K13: seconds after login before the ask
 local EMPTY = "No kit yet. Out of combat, type /dt kit."
 local OFFICERS_ONLY = "Officers only."
 local CLASSES = { WARRIOR = 1, PALADIN = 1, HUNTER = 1, ROGUE = 1, PRIEST = 1, SHAMAN = 1, MAGE = 1, WARLOCK = 1,
@@ -340,18 +342,65 @@ local function take(why)
 end
 DT._kitTake = take
 
-local function firstRaid()
-  if not inRaid() or sharing() or not DT.isMember() then return end
+-- K13 (Tim, 13 Dec 14:44, amending K5's default and replacing K10): "default it to on with a 1st time message for
+-- people to accept and confirm they are happy to share". One window per character, after login, out of combat:
+-- Share (switches kit.share on) or No thanks (stays off, never asked again). Closed without an answer: asked again
+-- at the next login. Nothing is sent before Share. kit.asked[key] = "yes" | "no".
+local askVp, askDue
+local function answer(yes)
   local me = DT.myKey()
-  local k = store()
-  if not me or k.asked[me] then return end                               -- guard: the first-raid line once per character (K10)
-  k.asked[me] = true
-  DT.out(FIRST_RAID)
+  if me then store().asked[me] = yes and "yes" or "no" end              -- guard: an answer is final (K13)
+  if askVp then askVp:Hide() end
+  if yes then
+    DT.set("kit", "share", true)
+    DT.out("sharing your raid kit with guild officers. /dt kit share off stops it.")
+  else
+    DT.out("not sharing your raid kit. /dt kit share on if you change your mind.")
+  end
+end
+DT._kitAnswer = answer
+
+local function buildAsk()
+  if askVp then return end
+  askVp = DT.viewport({ id = "kitask", title = "Raid reports", search = false, width = 380, height = 190 })
+  local body = askVp.body
+  local t = DT.text(body, "block", { width = body.dtWidth })
+  t:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0)
+  DT.setText(t, ASK_TEXT)
+  local function size() t:SetHeight(DT.textHeight(t, body.dtWidth)) end   -- a block sized from its text (R-F4-1)
+  size()
+  DT.skin(size)
+  askVp.text = t
+  local yes = CreateFrame("Button", nil, body, "UIPanelButtonTemplate")
+  yes:SetSize(140, 24); yes:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, 0); yes:SetText("Share")
+  yes:SetScript("OnClick", function() answer(true) end)
+  local no = CreateFrame("Button", nil, body, "UIPanelButtonTemplate")
+  no:SetSize(140, 24); no:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, 0); no:SetText("No thanks")
+  no:SetScript("OnClick", function() answer(false) end)
+  askVp.yes, askVp.no = yes, no
+end
+
+local function ask()
+  askDue = false
+  if not DT.enabled("kit") or not DT.isMember() or sharing() then return end
+  local me = DT.myKey()
+  if not me or store().asked[me] then return end                         -- guard: asked until answered, then never (K13)
+  if inCombat() then askDue = true return end
+  buildAsk()
+  askVp:Show()
+end
+DT._kitAsk = ask
+
+local loginAsked = false
+local function login()
+  if loginAsked then return end
+  loginAsked = true
+  if not DT.after(ASK_DELAY, ask) then ask() end
 end
 
 local function zone()
+  login()
   if not inRaid() then return end
-  firstRaid()
   if settling then return end
   settling = true
   if not DT.after(SETTLE, function() settling = false; take("raid") end) then settling = false; take("raid") end
@@ -363,10 +412,15 @@ local function changed()
   if not DT.after(DEBOUNCE, function() debouncing = false; take("change") end) then debouncing = false; take("change") end
 end
 
-local function regen() if pending then take("after combat") end end
+local function regen()
+  if pending then take("after combat") end
+  if askDue then ask() end
+end
 
 local function shareChanged(on)
   lastSent, lastSentAt = nil, nil
+  local me = DT.myKey()
+  if me then store().asked[me] = on and "yes" or "no" end                -- a choice on the card or typed counts as the answer (K13)
   if vp and vp:IsShown() then vp:setFooter(footer()) end
   if on then take("share on") return end
   DT.send("KIT", { off = "1" })                                          -- guard: withdrawn when sharing off (K6)
@@ -590,7 +644,7 @@ DT.module({
       end },
   },
   init = function() store() end,
-  fit = function() build(); model:set(DT.kitRows(store().mine)); listW:refresh() end,
+  fit = function() build(); model:set(DT.kitRows(store().mine)); listW:refresh(); buildAsk() end,
   events = {
     PLAYER_ENTERING_WORLD = zone,
     ZONE_CHANGED_NEW_AREA = zone,
@@ -602,5 +656,5 @@ DT.module({
 })
 
 -- For the offline tests only.
-DT._kit = { probe = probe, store = store, OFF = OFF, FIRST_RAID = FIRST_RAID, EMPTY = EMPTY, OFFICERS_ONLY = OFFICERS_ONLY,
+DT._kit = { probe = probe, store = store, OFF = OFF, ASK_TEXT = ASK_TEXT, askVp = function() return askVp end, EMPTY = EMPTY, OFFICERS_ONLY = OFFICERS_ONLY,
   MAX_PER = MAX_PER, MAX_SENDERS = MAX_SENDERS, pending = function() return pending end }

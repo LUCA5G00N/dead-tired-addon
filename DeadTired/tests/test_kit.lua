@@ -272,11 +272,7 @@ do
   enterRaid(v, w)
   check("K4 entering a raid takes a snapshot", v:db().kit.mine ~= nil)
   check("K5 sharing off: nothing sent", #kits(v) == 0)
-  check("K10 the first-raid line prints", v:said(DT._kit.FIRST_RAID) ~= nil)
-  v.inst = "none"; v:fire("ZONE_CHANGED_NEW_AREA"); w:advance(6)
-  v.printed = {}
-  enterRaid(v, w)
-  check("K10 once per character: not again", v:count(DT._kit.FIRST_RAID) == 0)
+  check("K10 is gone: no line on raid entry", not v:said("Raid reports can check"))
   v:slash("kit share on"); w:advance(1)
   check("K5 share on sends your kit at once", #kits(v) == 1 and v:said("sharing your raid kit with guild officers.") ~= nil)
   local keep = a:db().kit.got[K2 .. "Vespera Ash"]
@@ -421,6 +417,73 @@ do
   a:slash("kit list")
   check("K11 an officer sees name, date, level and class", a:said("Echo Nightclaw: 2026-12-13, level 60 Paladin") ~= nil)
   check("help lists /dt kit", (function() a:slash("help"); return a:said("kit") ~= nil end)())
+end
+
+-- ---------------------------------------------------------------- K13: the first-time ask (Tim, 13 Dec 14:44)
+do
+  local w = world()
+  local a = mk2(w, { name = "Stromham", full = "Stromham Hamson" })
+  local v = mk2(w, { name = "Vespera", full = "Vespera Ash" })
+  a:login(); v:login()
+  v:fire("PLAYER_ENTERING_WORLD"); w:advance(5)
+  local DT = v.DT
+  check("K13 nothing asked in the first 10 s after login", not (DT._kit.askVp() and DT._kit.askVp():IsShown()))
+  w:advance(6)
+  local ask = DT._kit.askVp()
+  check("K13 the ask shows after login", ask and ask:IsShown())
+  check("K13 the text sits above the buttons", ask.text:GetHeight() + 24 <= ask.body.dtHeight)
+  check("K13 its two buttons: Share and No thanks", ask.yes:GetText() == "Share" and ask.no:GetText() == "No thanks")
+  check("K13 nothing sent before an answer", #kits(v) == 0 and DT.get("kit", "share") == false)
+  ask:Hide()
+  v:fire("PLAYER_ENTERING_WORLD"); w:advance(11)
+  check("K13 closed without an answer: not asked again this session", not ask:IsShown())
+  v = v:reload(); v.kitsSent = {}
+  v.DT.listen("sent", function(kind, data) if kind == "KIT" then v.kitsSent[#v.kitsSent + 1] = { d = data, len = 0 } end end)
+  v:fire("PLAYER_ENTERING_WORLD"); w:advance(11)
+  ask = v.DT._kit.askVp()
+  check("K13 asked again at the next login", ask and ask:IsShown())
+  ask.yes:GetScript("OnClick")(ask.yes); w:advance(1)
+  check("K13 Share: sharing on, kit sent, window closed", v.DT.get("kit", "share") == true and #kits(v) == 1 and not ask:IsShown()
+    and v:db().kit.asked[v:key()] == "yes")
+  check("K13 the officer has it", a:db().kit.got[K2 .. "Vespera Ash"] ~= nil)
+  v = v:reload()
+  v:fire("PLAYER_ENTERING_WORLD"); w:advance(11)
+  check("K13 answered: never asked again", not (v.DT._kit.askVp() and v.DT._kit.askVp():IsShown()))
+end
+do
+  local w = world()
+  local v = mk2(w, { name = "Vespera", full = "Vespera Ash" })
+  v:login()
+  v.combat = true
+  v:fire("PLAYER_ENTERING_WORLD"); w:advance(11)
+  check("K13 in combat: the ask waits", not (v.DT._kit.askVp() and v.DT._kit.askVp():IsShown()))
+  v.combat = false
+  v:fire("PLAYER_REGEN_ENABLED"); w:advance(1)
+  local ask = v.DT._kit.askVp()
+  check("K13 after combat: the ask shows", ask and ask:IsShown())
+  ask.no:GetScript("OnClick")(ask.no); w:advance(1)
+  check("K13 No thanks: sharing stays off, nothing sent, recorded", v.DT.get("kit", "share") == false and #kits(v) == 0
+    and v:db().kit.asked[v:key()] == "no")
+  v = v:reload()
+  v:fire("PLAYER_ENTERING_WORLD"); w:advance(11)
+  check("K13 declined: never asked again", not (v.DT._kit.askVp() and v.DT._kit.askVp():IsShown()))
+end
+do
+  local w = world()
+  local v = mk2(w, { name = "Vespera", full = "Vespera Ash" })
+  v:login()
+  v:slash("kit share on"); v:slash("kit share off")
+  v:fire("PLAYER_ENTERING_WORLD"); w:advance(11)
+  check("K13 a choice on the card or typed counts as the answer", v:db().kit.asked[v:key()] == "no"
+    and not (v.DT._kit.askVp() and v.DT._kit.askVp():IsShown()))
+end
+do
+  local w = world()
+  local v = mk2(w, { name = "Vespera", full = "Vespera Ash" })
+  v:login()
+  v.DT.set("kit", "enabled", false)
+  v:fire("PLAYER_ENTERING_WORLD"); w:advance(11)
+  check("K13 module off: no ask", not (v.DT._kit.askVp() and v.DT._kit.askVp():IsShown()))
 end
 
 H.finish("kit")

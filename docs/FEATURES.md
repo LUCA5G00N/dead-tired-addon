@@ -407,7 +407,10 @@ Brief `docs/COWORK_BRIEF_dt_raidkit.md` (K1-K12), ratified by Tim's merge of PR 
   channel; only officers' clients (rank <= `Config.OFFICER_MAX_RANK`) keep kits, 8 per sender, one per date, 60 senders.
 - **Talents from C_Traits** (Tim's probe, 13 Dec 14:10: the classic talent globals are absent on Forever), as
   `spellID=rank`. **Defense from the skill lines** (`UnitDefense` is absent).
-- **First-raid line** (K10): once per character, ever. In `CLAUDE.md`'s ruled exceptions.
+- **The first-time ask (K13, Tim 13 Dec 14:44, replacing K10):** "default it to on with a 1st time message for people to
+  accept and confirm they are happy to share". One window per character, 10 s after login and out of combat: **Share**
+  (the default button; switches sharing on) or **No thanks**. Nothing is sent before Share. Closed unanswered: asked again
+  next login. Answered, or a choice made on the card or typed: never asked again. In `CLAUDE.md`'s ruled exceptions.
 - **`/dt kit`** shows exactly what is shared; **`/dt kit list`** (officers) lists who has shared; `/dt kit probe` stays
   for diagnosis; `/dt debug kit` shortens the 30-minute resend window to 10 s for a walk.
 - Version **0.8.0** (K12: the next minor above `main`'s 0.7.0). Guild quests (PR #44) and the ledger move up one minor.
